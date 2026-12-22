@@ -76,3 +76,12 @@
 .vh .vh-core-foreground .vh-core-chapter,.vh .vh-core-foreground .vh-hero{background:transparent!important}
 .vh .vh-core-stage .vh-motion{position:absolute;right:20px;bottom:24px;pointer-events:auto}
 .vh .vh-core-foreground .vh-core-chapter{min-height:100svh}
+
+/* Three-chapter cinematic sequence; all subsequent content is independent. */
+.vh .vh-core-story{position:relative;isolation:isolate;overflow:visible}
+.vh .vh-core-story .vh-core-stage{position:fixed;pointer-events:none}
+.vh .vh-core-story .vh-core-stage .vh-motion{pointer-events:auto}
+.vh .vh-core-rest{position:relative;z-index:2;background:#090909;pointer-events:auto}
+.vh .vh-core-rest .vh-light{background:#101010}
+.vh .vh-core-rest .vh-network,.vh .vh-core-rest .vh-end{background:#090909}
+.vh .vh-core-rest .vh-strip{background:#090909}
