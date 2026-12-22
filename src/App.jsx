@@ -534,155 +534,35 @@ export default function App() {
       )}
 
       {/* Comprehensive Enterprise GovTech Footer */}
-      <footer 
-        style={{ 
-          borderTop: '1px solid var(--border-subtle)', 
-          background: 'linear-gradient(180deg, rgba(11, 18, 32, 0.95) 0%, rgba(7, 12, 22, 0.98) 100%)', 
-          padding: '48px 24px 28px', 
-          fontSize: '0.85rem', 
-          color: 'var(--text-muted)',
-          marginTop: 'auto'
-        }}
-      >
-        <div style={{ maxWidth: '1320px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '36px' }}>
-          
-          {/* Top Footer Grid */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '32px' }}>
-            
-            {/* Column 1: Brand & SIH Vision */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '32px', height: '32px', borderRadius: '10px', background: 'linear-gradient(135deg, #FF8A3D 0%, #2563EB 50%, #168A5B 100%)', padding: '2px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <div style={{ width: '100%', height: '100%', background: '#0B1220', borderRadius: '8px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Shield size={18} color="#FF8A3D" />
-                  </div>
-                </div>
-                <span style={{ fontSize: '1.15rem', fontWeight: '900', color: '#FFFFFF' }}>VeriChain</span>
-                <span className="clay-badge-saffron" style={{ fontSize: '0.6rem', padding: '2px 6px' }}>SIH 2026</span>
-              </div>
-
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-dim)', lineHeight: '1.6' }}>
-                Self-Sovereign Decentralized Identity Platform bridging physical travel IDs and zero-knowledge cryptographic verification for a safer Digital India.
-              </p>
-
-              <div style={{ display: 'flex', gap: '8px', marginTop: '4px', flexWrap: 'wrap' }}>
-                <span style={{ fontSize: '0.72rem', background: 'rgba(255, 138, 61, 0.12)', color: 'var(--saffron)', padding: '3px 8px', borderRadius: '8px', border: '1px solid rgba(255, 138, 61, 0.25)' }}>
-                  Incredible India
-                </span>
-                <span style={{ fontSize: '0.72rem', background: 'rgba(22, 138, 91, 0.12)', color: '#34D399', padding: '3px 8px', borderRadius: '8px', border: '1px solid rgba(22, 138, 91, 0.25)' }}>
-                  DPDP Act 2023
-                </span>
-              </div>
-            </div>
-
-            {/* Column 2: Architectural Protocols */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <h4 style={{ fontSize: '0.88rem', fontWeight: '700', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Protocol & Standards
-              </h4>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Lock size={14} color="#34D399" /> W3C Decentralized Identifiers (DIDs)
-                </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Blocks size={14} color="var(--digital-blue-light)" /> Polygon Amoy EVM Anchor (Chain ID 80002)
-                </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Shield size={14} color="var(--saffron)" /> Deterministic SHA-256 Commitments
-                </li>
-                <li style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <UserCheck size={14} color="#38BDF8" /> Zero Raw PII on Public Ledgers
-                </li>
-              </ul>
-            </div>
-
-            {/* Column 3: Platform Modules */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <h4 style={{ fontSize: '0.88rem', fontWeight: '700', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Platform Modules
-              </h4>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.82rem', color: 'var(--text-muted)' }}>
-                <li style={{ cursor: 'pointer' }} onClick={() => handleProtectedNavigate('wallet')}>📱 Citizen Digital Identity Wallet</li>
-                <li style={{ cursor: 'pointer' }} onClick={() => handleProtectedNavigate('verifier')}>🏨 Hotel & Checkpoint Verifier Terminal</li>
-                <li style={{ cursor: 'pointer' }} onClick={() => handleProtectedNavigate('issuer')}>🏛️ Authority Verifiable Credential Issuer</li>
-                <li style={{ cursor: 'pointer' }} onClick={() => handleProtectedNavigate('explorer')}>⛓️ Public Audit Ledger & Block Explorer</li>
-              </ul>
-            </div>
-
-            {/* Column 4: Team Larpthon & Support Links */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              <h4 style={{ fontSize: '0.88rem', fontWeight: '700', color: '#FFFFFF', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                Competition Team
-              </h4>
-              <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: '1.6' }}>
-                Hackathon Team: <br />
-                <strong style={{ color: '#FFFFFF', fontSize: '0.95rem' }}>Team Larpthon</strong>
-              </p>
-              <p style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
-                Smart India Hackathon (SIH) 2026 — Track: Blockchain / Digital Identity / Cybersecurity
-              </p>
-
-              {/* Support & Feedback Links */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-                <a 
-                  href="mailto:verichain.support@gmail.com" 
-                  style={{ 
-                    display: 'inline-flex', 
-                    alignItems: 'center', 
-                    gap: '6px', 
-                    color: 'var(--digital-blue-light)', 
-                    fontSize: '0.8rem', 
-                    textDecoration: 'none',
-                    transition: 'color 0.2s ease'
-                  }}
-                  title="Contact Support"
-                >
-                  <Mail size={14} color="#60A5FA" />
-                  <span>verichain.support@gmail.com</span>
-                </a>
-
-                <a 
-                  href="https://forms.gle/VVRNp3ZYeNV6nrbs5" 
-                  target="_blank" 
-                  rel="noopener noreferrer" 
-                  style={{ 
-                    display: 'inline-flex', 
-                    alignItems: 'center', 
-                    gap: '6px', 
-                    color: '#FCD34D', 
-                    fontSize: '0.8rem', 
-                    textDecoration: 'none',
-                    transition: 'color 0.2s ease'
-                  }}
-                  title="Submit Feedback"
-                >
-                  <FileText size={14} color="#FCD34D" />
-                  <span>Support & Feedback Form</span>
-                </a>
-              </div>
-            </div>
-
+      <footer className="vc-footer">
+        <style>{`
+          .vc-footer{background:#090909;color:#a3a3a3;border-top:1px solid #292929;margin-top:auto;padding:64px 24px 24px;font-family:Arial,sans-serif}
+          .vc-footer *{box-sizing:border-box}.vc-footer-inner{max-width:1240px;margin:auto}
+          .vc-footer-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:40px}
+          .vc-footer-brand{display:flex;align-items:center;gap:10px;color:#fafafa;font-size:24px;font-weight:700;letter-spacing:-1px}
+          .vc-footer-mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid #444;border-radius:10px;background:#171717}
+          .vc-footer h4{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#eee;margin:8px 0 22px;font-weight:600}
+          .vc-footer p{font-size:13px;line-height:1.8;color:#a3a3a3;margin:16px 0}
+          .vc-footer ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+          .vc-footer li,.vc-footer a,.vc-footer button{font-size:13px;line-height:1.5;color:#aaa}
+          .vc-footer li{display:flex;align-items:flex-start;gap:9px}.vc-footer svg{flex-shrink:0;color:#ccc}
+          .vc-footer button,.vc-footer a{background:none;border:0;padding:0;text-align:left;text-decoration:none;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:8px;transition:color .2s}
+          .vc-footer button:hover,.vc-footer a:hover{color:#fff}.vc-footer button:focus-visible,.vc-footer a:focus-visible{outline:2px solid #fff;outline-offset:4px}
+          .vc-footer-support{display:grid;gap:12px;margin-top:20px}.vc-footer-support a{overflow-wrap:anywhere}
+          .vc-footer-team{color:#fafafa;font-size:17px;font-weight:600}.vc-footer-label{display:inline-block;border:1px solid #383838;border-radius:5px;padding:5px 9px;font:10px monospace;color:#bcbcbc}
+          .vc-footer-bottom{border-top:1px solid #292929;margin-top:48px;padding-top:22px;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;font-size:12px}
+          .vc-footer-bottom span:last-child{font:10px monospace;letter-spacing:1px;color:#aaa}
+          @media(max-width:960px){.vc-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px}}@media(max-width:520px){.vc-footer{padding:40px 20px 24px}.vc-footer-grid{grid-template-columns:1fr;gap:28px}.vc-footer-bottom{margin-top:32px}}
+          @media(prefers-reduced-motion:reduce){.vc-footer *{transition:none!important}}
+        `}</style>
+        <div className="vc-footer-inner">
+          <div className="vc-footer-grid">
+            <div><div className="vc-footer-brand"><span className="vc-footer-mark"><Shield size={20}/></span>VeriChain.</div><p>A decentralized identity platform connecting credential holders, issuers and verifiers through cryptographic trust.</p><span className="vc-footer-label">SIH 2026 / TEAM LARPTHON</span></div>
+            <div><h4>Protocol & standards</h4><ul><li><Lock size={15}/>W3C Decentralized Identifiers (DIDs)</li><li><Blocks size={15}/>Polygon Amoy Testnet (80002)</li><li><Shield size={15}/>SHA-256 commitments</li><li><UserCheck size={15}/>Zero raw PII on public ledgers</li></ul></div>
+            <div><h4>Platform</h4><ul>{[['wallet','Digital identity wallet',Wallet],['verifier','Verification terminal',Scan],['issuer','Credential issuer',UserCheck],['explorer','Audit ledger & explorer',Blocks]].map(([tab,label,Icon])=><li key={tab}><button onClick={()=>handleProtectedNavigate(tab)}><Icon size={15}/>{label}</button></li>)}</ul></div>
+            <div><h4>Team & support</h4><div className="vc-footer-team">Team Larpthon</div><p>Smart India Hackathon 2026<br/>Blockchain / Digital Identity / Cybersecurity</p><div className="vc-footer-support"><a href="mailto:verichain.support@gmail.com"><Mail size={15}/>verichain.support@gmail.com</a><a href="https://forms.gle/VVRNp3ZYeNV6nrbs5" target="_blank" rel="noopener noreferrer"><FileText size={15}/>Support & feedback ↗</a></div></div>
           </div>
-
-          {/* Bottom Copyright & Security Strip */}
-          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-            <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>
-              © 2026 Team Larpthon. All Rights Reserved. Built for Smart India Hackathon 2026.
-            </div>
-
-            <div style={{ display: 'flex', gap: '16px', alignItems: 'center', fontSize: '0.78rem' }}>
-              <span style={{ color: '#34D399', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Lock size={13} /> DPDP Act 2023 Compliant
-              </span>
-              <span style={{ color: 'var(--digital-blue-light)' }}>
-                Sub-100ms Verifications
-              </span>
-              <span style={{ color: 'var(--saffron)' }}>
-                GovTech India Ready
-              </span>
-            </div>
-          </div>
-
+          <div className="vc-footer-bottom"><span>© 2026 Team Larpthon. All rights reserved.</span><span>POLYGON AMOY / TESTNET</span></div>
         </div>
       </footer>
 
