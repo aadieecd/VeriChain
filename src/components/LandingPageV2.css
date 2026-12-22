@@ -19,3 +19,17 @@
 .vh .vh-light h2{font-weight:500}
 @media(max-width:650px){.vh .vh-hero{min-height:700px}.vh .vh-art{width:90%;right:-25%;opacity:.48}.vh .vh-hero h1{font-size:clamp(40px,9vw,65px)}}
 @media(prefers-reduced-motion:reduce){.vh .vh-art,.vh .vh-ridge{transform:none}}
+
+/* Identity Core: sticky artwork with independently scrolling editorial chapters. */
+.vh .vh-core-story{position:relative;isolation:isolate}
+.vh .vh-core-stage{position:sticky;top:0;height:100svh;min-height:520px;overflow:hidden;background:radial-gradient(ellipse at 76% 45%,#303030,#141414 40%,#090909 73%)}
+.vh .vh-core-stage canvas{width:100%;height:100%;display:block;pointer-events:none}
+.vh .vh-core-foreground{position:relative;margin-top:calc(-1 * max(100svh,520px));pointer-events:none}
+.vh .vh-core-foreground button{pointer-events:auto}
+.vh .vh-core-story .vh-hero,.vh .vh-core-chapter{background:transparent;min-height:max(100svh,520px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;position:relative}
+.vh .vh-core-chapter h2{font-size:clamp(48px,9vw,120px);font-weight:500;line-height:.96;text-shadow:0 3px 24px #0009}
+.vh .vh-core-chapter p{max-width:390px;color:#c6c6c1;text-shadow:0 1px 8px #000}
+.vh .vh-core-right{align-items:flex-end;text-align:right}
+.vh .vh-core-stage .vh-motion{position:absolute;right:5%;bottom:24px;z-index:2;min-height:36px;font-size:11px;padding:8px 12px}
+.vh .vh-core-story .vh-hero h1{position:relative;z-index:1}
+@media(max-width:650px){.vh .vh-core-stage canvas{opacity:.55}.vh .vh-core-story .vh-hero{min-height:max(100svh,520px)}.vh .vh-core-chapter h2{font-size:clamp(48px,11vw,85px)}}
