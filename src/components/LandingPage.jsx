@@ -54,7 +54,7 @@ export default function LandingPage({ onNavigateTab, onOpenAuth }) {
     setResult(null);
     window.setTimeout(() => {setResult(scenarios[scenario]);setBusy(false);}, 650);
   };
-  const selectScenario = key => {setScenario(key);setResult(null);setBusy(false);};
+  const selectScenario = key => {if (busy) return;setScenario(key);setResult(null);setCopied(false);};
   const go = tab => onNavigateTab(tab);
   const scrollTo = id => document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
   const copyHash = async () => {
@@ -66,7 +66,7 @@ export default function LandingPage({ onNavigateTab, onOpenAuth }) {
     <section className="v2-hero" aria-labelledby="v2-main-heading">
       <div className="v2-hero-copy">
         <div className="v2-eyebrow"><span className="v2-live-dot" /> SMART INDIA HACKATHON 2026 <span className="v2-eyebrow-divider">/</span> IDENTITY INFRASTRUCTURE</div>
-        <h1 id="v2-main-heading">TRUST IS NO LONGER <span>ASSUMED.</span><br/><em>IT'S VERIFIED.</em></h1>
+        <h1 id="v2-main-heading">Trust is no longer <span>assumed.</span><br/><em>It's verified.</em></h1>
         <p>Verify identity without surrendering privacy. VeriChain connects credential holders, authorized issuers and verifiers through tamper-evident blockchain commitments.</p>
         <div className="v2-hero-actions">
           <button className="v2-btn v2-btn-light" onClick={()=>go('verifier')}>Open Verification Terminal <ArrowUpRight size={18}/></button>
@@ -81,7 +81,7 @@ export default function LandingPage({ onNavigateTab, onOpenAuth }) {
     <section className="v2-marquee" aria-label="Key features"><span>VERIFY WITHOUT EXPOSING</span><span className="v2-plus">✳</span><span>SECURE BY DESIGN</span><span className="v2-plus">✳</span><span>BUILT FOR DIGITAL INDIA</span></section>
 
     <section id="v2-ecosystem" className="v2-section">
-      <div className="v2-section-heading"><div><span className="v2-kicker">01 / THE PLATFORM</span><h2>ONE TRUST LAYER.<br/><span>THREE DISTINCT ROLES.</span></h2></div><p>From issuing a credential to presenting and checking it, VeriChain brings every participant into a cohesive verification flow.</p></div>
+      <div className="v2-section-heading"><div><span className="v2-kicker">01 / THE PLATFORM</span><h2>One trust layer.<br/><span>Three distinct roles.</span></h2></div><p>From issuing a credential to presenting and checking it, VeriChain brings every participant into a cohesive verification flow.</p></div>
       <div className="v2-role-grid">
         <article className="v2-role-card"><div className="v2-card-top"><span>01 / HOLDER</span><UserRoundCheck size={26}/></div><div className="v2-role-illustration"><div className="v2-mini-pass"><div className="v2-mini-pass-top"><ShieldCheck size={20}/><span>VERICHAIN / ID</span></div><div className="v2-mini-avatar"><Fingerprint size={25}/></div><div className="v2-mini-lines"><span/><span/><span/></div></div></div><h3>Your identity. Your control.</h3><p>Manage credentials, present QR proofs and review their current status in a personal wallet.</p><button onClick={()=>go('wallet')} className="v2-text-link">Explore Holder Wallet <ArrowUpRight size={17}/></button></article>
         <article className="v2-role-card"><div className="v2-card-top"><span>02 / VERIFIER</span><ScanLine size={26}/></div><div className="v2-role-illustration"><div className="v2-scanner-icon"><ScanLine size={69} strokeWidth={1}/><div className="v2-scan-sweep"/></div></div><h3>Verify in seconds.</h3><p>Scan a presented credential and check its proof and revocation status before accepting it.</p><button onClick={()=>go('verifier')} className="v2-text-link">Open Verification Terminal <ArrowUpRight size={17}/></button></article>
@@ -90,12 +90,12 @@ export default function LandingPage({ onNavigateTab, onOpenAuth }) {
     </section>
 
     <section id="v2-demo" className="v2-section v2-demo-section">
-      <div className="v2-section-heading"><div><span className="v2-kicker">02 / INTERACTIVE PROOF</span><h2>SEE THE DIFFERENCE<br/><span>BETWEEN TRUST & FRAUD.</span></h2></div><p>Explore three simulated credential states. These illustrative outcomes are UI demonstrations, not live blockchain checks.</p></div>
+      <div className="v2-section-heading"><div><span className="v2-kicker">02 / INTERACTIVE PROOF</span><h2>See the difference<br/><span>between trust & fraud.</span></h2></div><p>Explore three simulated credential states. These illustrative outcomes are UI demonstrations, not live blockchain checks.</p></div>
       <div className="v2-demo-grid">
         <div className="v2-demo-controls">
           <div className="v2-panel-head"><span><Radio size={15}/> VERIFICATION PLAYGROUND</span><span>DEMO MODE</span></div>
           <p className="v2-label">SELECT A TEST SCENARIO</p>
-          <div className="v2-scenarios">{Object.entries(scenarios).map(([key,s])=><button key={key} className={`v2-scenario ${scenario===key?'selected':''}`} onClick={()=>selectScenario(key)} aria-pressed={scenario===key}><span className={`v2-state-dot ${s.tone}`}/><span><strong>{s.title}</strong><small>{s.desc}</small></span>{scenario===key&&<Check size={16}/>}</button>)}</div>
+          <div className="v2-scenarios">{Object.entries(scenarios).map(([key,s])=><button key={key} className={`v2-scenario ${scenario===key?'selected':''}`} onClick={()=>selectScenario(key)} disabled={busy} aria-pressed={scenario===key}><span className={`v2-state-dot ${s.tone}`}/><span><strong>{s.title}</strong><small>{s.desc}</small></span>{scenario===key&&<Check size={16}/>}</button>)}</div>
           <div className="v2-demo-disclosure"><LockKeyhole size={17}/><span>No real personal data or blockchain transaction is processed in this playground.</span></div>
           <button className="v2-btn v2-btn-light v2-run" onClick={runDemo} disabled={busy}>{busy?'Running simulated check...':'Run Verification Simulation'}<ArrowRight size={18}/></button>
         </div>
@@ -109,7 +109,7 @@ export default function LandingPage({ onNavigateTab, onOpenAuth }) {
     </section>
 
     <section id="v2-how" className="v2-section">
-      <div className="v2-section-heading"><div><span className="v2-kicker">03 / HOW IT WORKS</span><h2>FOUR STEPS.<br/><span>ONE VERIFIABLE IDENTITY.</span></h2></div><p>Designed around minimal exposure of personal information, cryptographic commitments and explicit credential lifecycle control.</p></div>
+      <div className="v2-section-heading"><div><span className="v2-kicker">03 / HOW IT WORKS</span><h2>Four steps.<br/><span>One verifiable identity.</span></h2></div><p>Designed around minimal exposure of personal information, cryptographic commitments and explicit credential lifecycle control.</p></div>
       <div className="v2-steps">
         {[
           ['01','ISSUE','An authorized issuer creates a digital credential.'],
@@ -120,6 +120,6 @@ export default function LandingPage({ onNavigateTab, onOpenAuth }) {
       </div>
     </section>
 
-    <section className="v2-final-cta"><div className="v2-final-glow"/><span className="v2-kicker">04 / GET STARTED</span><h2>YOUR IDENTITY.<br/><em>YOUR TRUST.</em></h2><p>Explore VeriChain's role-based verification tools and see how digital credentials can work with greater privacy.</p><div className="v2-final-actions"><button className="v2-btn v2-btn-light" onClick={onOpenAuth}>Get Started <ArrowUpRight size={18}/></button><button className="v2-btn v2-btn-outline" onClick={()=>go('explorer')}>Explore Audit Trail <ArrowRight size={18}/></button></div></section>
+    <section className="v2-final-cta"><div className="v2-final-glow"/><span className="v2-kicker">04 / GET STARTED</span><h2>Your identity.<br/><em>Your trust.</em></h2><p>Explore VeriChain's role-based verification tools and see how digital credentials can work with greater privacy.</p><div className="v2-final-actions"><button className="v2-btn v2-btn-light" onClick={()=>onOpenAuth()}>Get Started <ArrowUpRight size={18}/></button><button className="v2-btn v2-btn-outline" onClick={()=>go('explorer')}>Explore Audit Trail <ArrowRight size={18}/></button></div></section>
   </div>;
 }
