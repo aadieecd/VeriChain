@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Monogram } from './PremiumNavbar';
 import { supabase } from '../lib/supabaseClient';
 import { API_BASE_URL } from '../api';
 import { Shield, Mail, Lock, User, UserCheck, X, Phone, KeyRound, Sparkles, Eye, EyeOff } from 'lucide-react';
@@ -193,14 +194,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '24px' }}>
           <div
             style={{
-              background: 'linear-gradient(135deg, #FF8A3D 0%, #2563EB 100%)',
+              background: '#171717',
               padding: '12px',
               borderRadius: '16px',
               color: '#FFFFFF',
-              boxShadow: 'var(--clay-pill)'
+              boxShadow: 'none', border: '1px solid #444'
             }}
           >
-            <Shield size={24} />
+            <Monogram size={30}/>
           </div>
           <div>
             <h2 style={{ fontSize: '1.3rem', fontWeight: '800' }}>
