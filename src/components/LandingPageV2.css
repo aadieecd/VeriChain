@@ -67,3 +67,12 @@
 .vh .vh-info-actions{display:flex;gap:12px;flex-wrap:wrap}
 @media(max-width:900px){.vh .vh-info-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.vh .vh-info-grid{grid-template-columns:1fr}.vh .vh-info{padding-block:50px}.vh .vh-info-card{padding:20px}}
+
+/* Viewport-anchored scene: independent of sticky containing blocks and scroll clipping. */
+.vh .vh-core-story{overflow:visible;isolation:isolate}
+.vh .vh-core-stage{position:fixed;inset:0;left:50%;right:auto;transform:translateX(-50%);width:min(100%,1240px);height:100dvh;min-height:0;overflow:hidden;z-index:0;pointer-events:none}
+.vh .vh-core-stage canvas{position:absolute;inset:0;width:100%;height:100%}
+.vh .vh-core-foreground{margin-top:0;position:relative;z-index:1}
+.vh .vh-core-foreground .vh-core-chapter,.vh .vh-core-foreground .vh-hero{background:transparent!important}
+.vh .vh-core-stage .vh-motion{position:absolute;right:20px;bottom:24px;pointer-events:auto}
+.vh .vh-core-foreground .vh-core-chapter{min-height:100svh}
