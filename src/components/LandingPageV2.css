@@ -33,3 +33,20 @@
 .vh .vh-core-stage .vh-motion{position:absolute;right:5%;bottom:24px;z-index:2;min-height:36px;font-size:11px;padding:8px 12px}
 .vh .vh-core-story .vh-hero h1{position:relative;z-index:1}
 @media(max-width:650px){.vh .vh-core-stage canvas{opacity:.55}.vh .vh-core-story .vh-hero{min-height:max(100svh,520px)}.vh .vh-core-chapter h2{font-size:clamp(48px,11vw,85px)}}
+
+/* Keep the artwork visible through every landing chapter, including the closing CTA. */
+.vh.v2-landing{overflow:visible}
+.vh .vh-core-story{overflow:clip}
+.vh .vh-core-foreground{pointer-events:auto}
+.vh .vh-core-stage{z-index:0}
+.vh .vh-core-foreground{z-index:1;pointer-events:none}
+.vh .vh-core-foreground button,.vh .vh-core-foreground canvas,.vh .vh-core-foreground a{pointer-events:auto}
+.vh .vh-core-stage .vh-motion{position:fixed;right:max(16px,calc((100vw - 1240px)/2 + 20px));bottom:24px;z-index:3}
+.vh .vh-core-foreground .vh-light{background:linear-gradient(100deg,#090909e8,#09090938);color:#eee}
+.vh .vh-core-foreground .vh-light p,.vh .vh-core-foreground .vh-light small{color:#bcbcb7}
+.vh .vh-core-foreground .vh-id{background:#181818e8;color:#eee;border-color:#ffffff30;backdrop-filter:blur(18px)}
+.vh .vh-core-foreground .vh-field{border-color:#ffffff20}
+.vh .vh-core-foreground .vh-network,.vh .vh-core-foreground .vh-end{background:linear-gradient(90deg,#090909b8,#09090920)}
+.vh .vh-core-foreground .vh-panel{background:#151515d9;backdrop-filter:blur(18px)}
+.vh .vh-core-foreground .vh-cards button{background:#171717c9;backdrop-filter:blur(16px)}
+.vh .vh-core-foreground .vh-strip{background:#09090988}
