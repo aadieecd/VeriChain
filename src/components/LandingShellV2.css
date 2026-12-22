@@ -1,13 +1,16 @@
-/* Apply the editorial dark shell only while the public landing page is active. */
-body:has(.v2-landing){background:#080b09}
-body:has(.v2-landing)::before{background-image:radial-gradient(circle at 63% 15%,rgba(51,102,67,.09),transparent 48%),linear-gradient(rgba(255,255,255,.012) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.012) 1px,transparent 1px);background-size:100% 100%,65px 65px,65px 65px}
-body:has(.v2-landing) header{background:rgba(8,11,9,.88)!important;border-bottom:1px solid #26352b!important}
-body:has(.v2-landing) header .header-container{max-width:1380px!important}
-body:has(.v2-landing) header .btn-saffron{background:#f0f5ef!important;color:#0c1710!important;border-color:#f0f5ef!important;box-shadow:none!important}
-body:has(.v2-landing) header .btn-ghost{color:#c6d7cb}
-body:has(.v2-landing) header .desktop-nav{background:#101712!important;border-color:#354237!important;box-shadow:none!important}
+body:has(.v2-landing){background:#09090b}
+body:has(.v2-landing)::before{background-image:none}
+body:has(.v2-landing) header{background:#09090be8!important;border-bottom:1px solid #27272a!important;backdrop-filter:blur(20px)}
+body:has(.v2-landing) header .header-container{max-width:1288px!important;padding:16px 24px!important;gap:16px}
+body:has(.v2-landing) header .header-container>div:first-child>div:first-child{background:#303036!important;box-shadow:none!important}
+body:has(.v2-landing) header .header-container>div:first-child>div:first-child>div{background:#17171a!important}
+body:has(.v2-landing) header .header-container>div:first-child svg{color:#fafafa!important}
+body:has(.v2-landing) header .header-subtitle,body:has(.v2-landing) header .clay-badge-saffron,body:has(.v2-landing) header .badge-valid{display:none!important}
+body:has(.v2-landing) header .btn-saffron,body:has(.v2-landing) header .btn-primary{background:#fafafa!important;color:#111113!important;border-color:#fafafa!important;box-shadow:none!important}
+body:has(.v2-landing) header .btn-ghost{color:#d4d4d8}
+body:has(.v2-landing) header .desktop-nav{background:#18181b!important;border-color:#303036!important;box-shadow:none!important}
 body:has(.v2-landing) header h1{font-family:'Space Grotesk',sans-serif;letter-spacing:-.045em}
-body:has(.v2-landing) main{max-width:1380px!important;padding-top:0!important}
-body:has(.v2-landing) .tricolor-stripe{height:2px;opacity:.45}
-body:has(.v2-landing) .clay-badge-saffron{background:#243b2a;color:#cbf2d4;box-shadow:none}
-@media(max-width:760px){body:has(.v2-landing) header .header-container{padding:10px 12px!important}}
+body:has(.v2-landing) main{max-width:1288px!important;padding:0 24px!important;width:100%;box-sizing:border-box}
+body:has(.v2-landing) .tricolor-stripe{display:none}
+body:has(.v2-landing) .tricolor-stripe+div{display:none}
+@media(max-width:760px){body:has(.v2-landing) header .header-container{padding:12px 16px!important}body:has(.v2-landing) main{padding:0 16px!important}}
