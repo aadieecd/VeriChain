@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowUpRight, ArrowRight, ShieldCheck, Fingerprint, Blocks, ScanLine, LockKeyhole, CheckCircle2, XCircle, AlertTriangle, UserRoundCheck, Building2, BadgeCheck, ChevronDown, Copy, Check, Lock, Radio, Globe2 } from 'lucide-react';
 import './LandingPageV2.css';
+import './LandingShellV2.css';
 
 const scenarios = {
   VALID: { title: 'Valid credential', badge: 'VERIFIED', desc: 'Illustrative successful verification flow.', info: 'Sample credential matches the simulated trusted record.', icon: CheckCircle2, tone: 'success', hash: '0x8f4c2e5b9a71c2d3...e2f3a4b5c6d7' },
