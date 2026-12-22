@@ -1,867 +1,124 @@
 import React, { useState } from 'react';
-import HeroIdentityBadge from './HeroIdentityBadge';
-import { 
-  Shield, CheckCircle2, AlertTriangle, XCircle, ArrowRight, 
-  Scan, Blocks, Lock, FileCheck, Users, Building2, UserCheck, 
-  Database, Eye, EyeOff, Layers, Fingerprint, ShieldCheck, 
-  ChevronRight, Sparkles, RefreshCw, Cpu, ExternalLink 
-} from 'lucide-react';
-import { API_BASE_URL } from '../api';
+import { ArrowUpRight, ArrowRight, ShieldCheck, Fingerprint, Blocks, ScanLine, LockKeyhole, CheckCircle2, XCircle, AlertTriangle, UserRoundCheck, Building2, BadgeCheck, ChevronDown, Copy, Check, Lock, Radio, Globe2 } from 'lucide-react';
+import './LandingPageV2.css';
+
+const scenarios = {
+  VALID: { title: 'Valid credential', badge: 'VERIFIED', desc: 'Illustrative successful verification flow.', info: 'Sample credential matches the simulated trusted record.', icon: CheckCircle2, tone: 'success', hash: '0x8f4c2e5b9a71c2d3...e2f3a4b5c6d7' },
+  REVOKED: { title: 'Revoked credential', badge: 'REVOKED', desc: 'Illustrative revoked-credential scenario.', info: 'The simulated revocation registry flags this credential as inactive.', icon: AlertTriangle, tone: 'warning', hash: '0x3a1b2c3d4e5f6a7b...6c7d8e9f0a1b' },
+  TAMPERED: { title: 'Tampered payload', badge: 'TAMPERED', desc: 'Illustrative altered credential scenario.', info: 'The sample payload does not match the simulated registered commitment.', icon: XCircle, tone: 'danger', hash: '0x9999999999999999...999999999999' }
+};
+
+const orbitDots = Array.from({length: 13}, (_, i) => {
+  const a = (i / 13) * Math.PI * 2;
+  return {cx: 210 + 146 * Math.cos(a), cy: 210 + 146 * Math.sin(a), r: i % 3 === 0 ? 3.3 : 1.8};
+});
+
+function TrustOrb() {
+  return <div className="v2-orb-wrap" aria-label="Abstract illustrated decentralized trust network">
+    <div className="v2-orb-halo" />
+    <svg className="v2-orb" viewBox="0 0 420 420" fill="none" role="img" aria-label="Wireframe trust globe and identity shield">
+      <defs>
+        <radialGradient id="v2orbLight"><stop offset="0" stopColor="#c6ffe2" stopOpacity=".22"/><stop offset="1" stopColor="#88ffb6" stopOpacity="0"/></radialGradient>
+        <linearGradient id="v2orbStroke" x1="0" y1="0" x2="420" y2="420"><stop stopColor="#f7fff9"/><stop offset=".4" stopColor="#7aa78f"/><stop offset="1" stopColor="#182b21"/></linearGradient>
+      </defs>
+      <circle cx="210" cy="210" r="190" fill="url(#v2orbLight)" />
+      <g className="v2-orb-rotating" stroke="url(#v2orbStroke)">
+        <circle cx="210" cy="210" r="146" strokeWidth=".9" opacity=".75"/>
+        {Array.from({length: 7}, (_,i) => <ellipse key={i} cx="210" cy="210" rx={18+i*19} ry="146" transform={`rotate(${i*25.714} 210 210)`} strokeWidth=".6" opacity=".55"/>)}
+        {[-110,-75,-37,0,37,75,110].map(y => <ellipse key={y} cx="210" cy={210+y} rx={Math.sqrt(146*146-y*y)} ry={Math.max(4,22*(1-Math.abs(y)/146))} strokeWidth=".6" opacity=".6"/>)}
+        {orbitDots.map((p,i)=><circle key={i} {...p} fill={i%3===0?'#bfffd8':'#7ca28d'} stroke="none"/>)}
+      </g>
+      <g transform="translate(159 153)">
+        <path d="M51 0 L100 19 V59 C100 97 77 123 51 136 C24 123 2 97 2 59 V19 Z" fill="#0c1711" stroke="#b6f9ce" strokeWidth="1.7" />
+        <path d="M30 67 L45 82 L73 50" stroke="#aaf6c3" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round"/>
+      </g>
+      <g fontSize="9" fill="#a5bdad" fontFamily="monospace" letterSpacing="1.5"><text x="8" y="90">TRUST NODE / 001</text><text x="272" y="371">HASH ANCHOR</text></g>
+      <path d="M115 105 H66 V91 M306 331 H354 V357" stroke="#52695b" strokeWidth=".8"/>
+    </svg>
+    <div className="v2-orb-chip v2-orb-chip-top"><span className="v2-live-dot" /> PRIVACY-FIRST SYSTEM</div>
+    <div className="v2-orb-chip v2-orb-chip-bottom"><Lock size={13}/> NO RAW PII ON-CHAIN</div>
+  </div>;
+}
 
 export default function LandingPage({ onNavigateTab, onOpenAuth }) {
-  // Interactive Verification Playground state for Judges
-  const [testPayload, setTestPayload] = useState('VALID');
-  const [verifying, setVerifying] = useState(false);
-  const [testResult, setTestResult] = useState(null);
+  const [scenario, setScenario] = useState('VALID');
+  const [result, setResult] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const selected = scenarios[scenario];
+  const ScenarioIcon = (result || selected).icon;
 
-  const sampleScenarios = {
-    VALID: {
-      title: 'Valid Tourist Credential',
-      desc: 'Authentic DID signed by Incredible India Authority and anchored on Polygon Amoy testnet.',
-      payload: {
-        id: "vc-ind-tourist-9042",
-        holderName: "Aarav Sharma",
-        idType: "Aadhaar Card",
-        idNumber: "IND-9874-3210",
-        nationality: "Indian",
-        validUntil: "2027-12-31",
-        issuer: "Incredible India Tourism Authority"
-      }
-    },
-    REVOKED: {
-      title: 'Revoked Credential Sample',
-      desc: 'Simulates a tourist credential flagged or self-revoked due to security / safety reporting.',
-      payload: {
-        id: "vc-ind-revoked-001",
-        holderName: "Rajesh Varma (Flagged)",
-        idType: "Passport",
-        idNumber: "P-4492104-IND",
-        nationality: "Indian",
-        validUntil: "2026-10-15",
-        issuer: "Incredible India Tourism Authority",
-        isRevoked: true
-      }
-    },
-    TAMPERED: {
-      title: 'Tampered Payload Attack',
-      desc: 'Simulates an adversary modifying identity attributes in the QR payload while trying to verify.',
-      payload: {
-        id: "vc-ind-tourist-9042",
-        holderName: "Aarav Sharma (FORGED ATTRIBUTES)",
-        idType: "Aadhaar Card",
-        idNumber: "IND-0000-0000-ALTERED",
-        nationality: "Indian",
-        validUntil: "2029-12-31",
-        issuer: "Incredible India Tourism Authority"
-      }
-    }
+  const runDemo = () => {
+    setBusy(true);
+    setResult(null);
+    window.setTimeout(() => {setResult(scenarios[scenario]);setBusy(false);}, 650);
+  };
+  const selectScenario = key => {setScenario(key);setResult(null);setBusy(false);};
+  const go = tab => onNavigateTab(tab);
+  const scrollTo = id => document.getElementById(id)?.scrollIntoView({behavior:'smooth',block:'start'});
+  const copyHash = async () => {
+    if (!result || !navigator.clipboard) return;
+    try {await navigator.clipboard.writeText(result.hash);setCopied(true);window.setTimeout(()=>setCopied(false),1400);}catch {}
   };
 
-  const handleRunVerification = async (type) => {
-    setTestPayload(type);
-    setVerifying(true);
-    setTestResult(null);
-
-    // Provide immediate realistic GovTech feedback
-    setTimeout(async () => {
-      if (type === 'VALID') {
-        setTestResult({
-          status: 'VALID',
-          label: 'IDENTITY VERIFIED & TAMPER-FREE',
-          message: 'Cryptographic SHA-256 payload hash matches the immutable block ledger on Polygon Amoy.',
-          hash: '0x8f4c2e5b9a71c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d7',
-          issuer: 'Incredible India Tourism Authority',
-          confidence: '99.8% High',
-          revocation: 'CLEAR',
-          tamper: 'INTACT'
-        });
-      } else if (type === 'REVOKED') {
-        setTestResult({
-          status: 'REVOKED',
-          label: 'CREDENTIAL REVOKED ON-CHAIN',
-          message: 'This credential was revoked by the authority / holder. Check-in should be declined.',
-          hash: '0x3a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b',
-          issuer: 'Incredible India Tourism Authority',
-          confidence: 'Revoked Status',
-          revocation: 'REVOKED (Flagged)',
-          tamper: 'INTACT RECORD'
-        });
-      } else {
-        setTestResult({
-          status: 'TAMPERED',
-          label: 'SECURITY ALERT: TAMPER DETECTED',
-          message: 'Presented payload does not match the anchored blockchain hash! Possible forgery attempt.',
-          hash: '0x9999999999999999999999999999999999999999999999999999999999999999',
-          issuer: 'UNKNOWN / UNVERIFIED',
-          confidence: '0.0% Compromised',
-          revocation: 'N/A',
-          tamper: 'FORGED PAYLOAD'
-        });
-      }
-      setVerifying(false);
-    }, 600);
-  };
-
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '80px', width: '100%' }}>
-      
-      {/* =========================================================================
-          HERO SECTION: GovTech / SIH 2026 Focus
-          ========================================================================= */}
-      <section style={{ position: 'relative', paddingTop: '20px', paddingBottom: '30px' }}>
-        <div className="hero-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '48px', alignItems: 'center' }}>
-          
-          {/* Hero Left Column */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-            
-            {/* GovTech & SIH Tag */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-              <div className="clay-badge-saffron">
-                <Sparkles size={14} /> Smart India Hackathon 2026
-              </div>
-              <span className="badge-valid">
-                <Shield size={12} /> National Cyber-Defense Ready
-              </span>
-            </div>
-
-            {/* Main Title */}
-            <div>
-              <h1 style={{ fontSize: 'clamp(2.3rem, 4.5vw, 3.4rem)', lineHeight: 1.15, fontWeight: '900', letterSpacing: '-0.03em' }}>
-                Decentralized Identity Verification for a <span style={{ color: 'var(--saffron)' }}>Safer Digital India</span>
-              </h1>
-              <p style={{ marginTop: '16px', fontSize: '1.05rem', color: 'var(--text-muted)', lineHeight: 1.6, maxWidth: '580px' }}>
-                VeriChain provides secure, privacy-conscious and tamper-resistant identity verification for <strong>tourists</strong>, <strong>hotels</strong>, <strong>institutions</strong>, and <strong>authorized verifiers</strong> across India.
-              </p>
-            </div>
-
-            {/* CTAs */}
-            <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center' }}>
-              <button 
-                onClick={() => onNavigateTab('verifier')} 
-                className="btn-saffron"
-                style={{ padding: '14px 28px', fontSize: '1rem' }}
-              >
-                <Scan size={18} /> Verify Identity Terminal
-              </button>
-              
-              <button 
-                onClick={() => {
-                  const elem = document.getElementById('how-it-works');
-                  if (elem) elem.scrollIntoView({ behavior: 'smooth' });
-                }} 
-                className="btn-secondary"
-                style={{ padding: '14px 26px', fontSize: '1rem' }}
-              >
-                Explore VeriChain <ChevronRight size={18} />
-              </button>
-            </div>
-
-            {/* Quick Trust Highlights */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '14px', paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }}>
-              <div>
-                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--digital-blue-light)' }}>Zero Raw Data</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Zero KYC on-chain leaks</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--saffron)' }}>&lt; 0.5s</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Instant QR check-in</div>
-              </div>
-              <div>
-                <div style={{ fontSize: '1.25rem', fontWeight: '800', color: 'var(--india-green)' }}>Polygon Amoy</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)' }}>Tamper-proof anchoring</div>
-              </div>
-            </div>
-
-          </div>
-
-          {/* Hero Right Column: 3D Claymorphic Digital Identity Pass */}
-          <div className="hero-badge-col">
-            <HeroIdentityBadge />
-          </div>
-
+  return <div className="v2-landing">
+    <section className="v2-hero" aria-labelledby="v2-main-heading">
+      <div className="v2-hero-copy">
+        <div className="v2-eyebrow"><span className="v2-live-dot" /> SMART INDIA HACKATHON 2026 <span className="v2-eyebrow-divider">/</span> IDENTITY INFRASTRUCTURE</div>
+        <h1 id="v2-main-heading">TRUST IS NO LONGER <span>ASSUMED.</span><br/><em>IT'S VERIFIED.</em></h1>
+        <p>Verify identity without surrendering privacy. VeriChain connects credential holders, authorized issuers and verifiers through tamper-evident blockchain commitments.</p>
+        <div className="v2-hero-actions">
+          <button className="v2-btn v2-btn-light" onClick={()=>go('verifier')}>Open Verification Terminal <ArrowUpRight size={18}/></button>
+          <button className="v2-btn v2-btn-outline" onClick={()=>scrollTo('v2-demo')}>Try Interactive Demo <ArrowRight size={17}/></button>
         </div>
-      </section>
+        <div className="v2-hero-foot"><span><ShieldCheck size={16}/> HOLDER-CONTROLLED</span><span><Blocks size={16}/> POLYGON AMOY TESTNET</span><span><Fingerprint size={16}/> HASH-BASED PROOFS</span></div>
+      </div>
+      <TrustOrb/>
+      <button className="v2-scroll-prompt" onClick={()=>scrollTo('v2-ecosystem')} aria-label="Scroll to platform overview"><span>SCROLL TO EXPLORE</span><ChevronDown size={16}/></button>
+    </section>
 
-      {/* =========================================================================
-          NATIONAL METRICS STRIP
-          ========================================================================= */}
-      <section>
-        <div 
-          className="neu-card"
-          style={{
-            padding: '24px 32px',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '24px',
-            alignItems: 'center',
-            background: 'linear-gradient(135deg, rgba(16, 25, 44, 0.85) 0%, rgba(11, 18, 32, 0.95) 100%)'
-          }}
-        >
-          <div style={{ textAlign: 'center', borderRight: '1px solid var(--border-subtle)', paddingRight: '16px' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--saffron)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Total Verifications
-            </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: '900', color: '#FFFFFF', marginTop: '4px' }}>
-              48,290+
-            </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Across 14 tourist hubs</span>
-          </div>
+    <section className="v2-marquee" aria-label="Key features"><span>VERIFY WITHOUT EXPOSING</span><span className="v2-plus">✳</span><span>SECURE BY DESIGN</span><span className="v2-plus">✳</span><span>BUILT FOR DIGITAL INDIA</span></section>
 
-          <div style={{ textAlign: 'center', borderRight: '1px solid var(--border-subtle)', paddingRight: '16px' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--india-green)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Verified Identities
-            </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: '900', color: '#FFFFFF', marginTop: '4px' }}>
-              100% Authentic
-            </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Cryptographically sealed</span>
-          </div>
+    <section id="v2-ecosystem" className="v2-section">
+      <div className="v2-section-heading"><div><span className="v2-kicker">01 / THE PLATFORM</span><h2>ONE TRUST LAYER.<br/><span>THREE DISTINCT ROLES.</span></h2></div><p>From issuing a credential to presenting and checking it, VeriChain brings every participant into a cohesive verification flow.</p></div>
+      <div className="v2-role-grid">
+        <article className="v2-role-card"><div className="v2-card-top"><span>01 / HOLDER</span><UserRoundCheck size={26}/></div><div className="v2-role-illustration"><div className="v2-mini-pass"><div className="v2-mini-pass-top"><ShieldCheck size={20}/><span>VERICHAIN / ID</span></div><div className="v2-mini-avatar"><Fingerprint size={25}/></div><div className="v2-mini-lines"><span/><span/><span/></div></div></div><h3>Your identity. Your control.</h3><p>Manage credentials, present QR proofs and review their current status in a personal wallet.</p><button onClick={()=>go('wallet')} className="v2-text-link">Explore Holder Wallet <ArrowUpRight size={17}/></button></article>
+        <article className="v2-role-card"><div className="v2-card-top"><span>02 / VERIFIER</span><ScanLine size={26}/></div><div className="v2-role-illustration"><div className="v2-scanner-icon"><ScanLine size={69} strokeWidth={1}/><div className="v2-scan-sweep"/></div></div><h3>Verify in seconds.</h3><p>Scan a presented credential and check its proof and revocation status before accepting it.</p><button onClick={()=>go('verifier')} className="v2-text-link">Open Verification Terminal <ArrowUpRight size={17}/></button></article>
+        <article className="v2-role-card"><div className="v2-card-top"><span>03 / ISSUER</span><Building2 size={26}/></div><div className="v2-role-illustration"><div className="v2-block-art"><div/><div/><div/><div/></div></div><h3>Credentials that last.</h3><p>Issue new credentials, manage permissions and revoke compromised or expired identities.</p><button onClick={()=>go('issuer')} className="v2-text-link">Explore Issuer Portal <ArrowUpRight size={17}/></button></article>
+      </div>
+    </section>
 
-          <div style={{ textAlign: 'center', borderRight: '1px solid var(--border-subtle)', paddingRight: '16px' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--status-danger)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Flagged Credentials
-            </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: '900', color: '#F87171', marginTop: '4px' }}>
-              342 Blocked
-            </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Revoked / Fake IDs caught</span>
-          </div>
-
-          <div style={{ textAlign: 'center' }}>
-            <span style={{ fontSize: '0.75rem', color: 'var(--digital-blue-light)', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              Registered Organizations
-            </span>
-            <div style={{ fontSize: '1.9rem', fontWeight: '900', color: '#FFFFFF', marginTop: '4px' }}>
-              520+ Hotels & Checkpoints
-            </div>
-            <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)' }}>Integrated verification points</span>
+    <section id="v2-demo" className="v2-section v2-demo-section">
+      <div className="v2-section-heading"><div><span className="v2-kicker">02 / INTERACTIVE PROOF</span><h2>SEE THE DIFFERENCE<br/><span>BETWEEN TRUST & FRAUD.</span></h2></div><p>Explore three simulated credential states. These illustrative outcomes are UI demonstrations, not live blockchain checks.</p></div>
+      <div className="v2-demo-grid">
+        <div className="v2-demo-controls">
+          <div className="v2-panel-head"><span><Radio size={15}/> VERIFICATION PLAYGROUND</span><span>DEMO MODE</span></div>
+          <p className="v2-label">SELECT A TEST SCENARIO</p>
+          <div className="v2-scenarios">{Object.entries(scenarios).map(([key,s])=><button key={key} className={`v2-scenario ${scenario===key?'selected':''}`} onClick={()=>selectScenario(key)} aria-pressed={scenario===key}><span className={`v2-state-dot ${s.tone}`}/><span><strong>{s.title}</strong><small>{s.desc}</small></span>{scenario===key&&<Check size={16}/>}</button>)}</div>
+          <div className="v2-demo-disclosure"><LockKeyhole size={17}/><span>No real personal data or blockchain transaction is processed in this playground.</span></div>
+          <button className="v2-btn v2-btn-light v2-run" onClick={runDemo} disabled={busy}>{busy?'Running simulated check...':'Run Verification Simulation'}<ArrowRight size={18}/></button>
+        </div>
+        <div className="v2-demo-output">
+          <div className="v2-panel-head"><span><ScanLine size={15}/> VERIFICATION RESULT</span><span>SIMULATED</span></div>
+          <div className={`v2-result-content ${result?'has-result':''}`}>
+            {busy?<><div className="v2-loading-ring"/><h3>Analysing sample...</h3><p>Running the illustrative verification flow</p></>:result?<><div className={`v2-status-emblem ${result.tone}`}><ScenarioIcon size={32}/></div><div className={`v2-result-badge ${result.tone}`}>{result.badge} / DEMO</div><h3>{result.title}</h3><p>{result.info}</p><div className="v2-hash-row"><div><small>SAMPLE DIGEST</small><code>{result.hash}</code></div><button onClick={copyHash} title="Copy sample digest" aria-label="Copy sample digest">{copied?<Check size={16}/>:<Copy size={16}/>}</button></div></>:<><div className="v2-empty-scan"><ScanLine size={62} strokeWidth={1}/></div><h3>Awaiting sample</h3><p>Choose a scenario and execute a simulated verification to inspect the response.</p></>}
           </div>
         </div>
-      </section>
+      </div>
+    </section>
 
-      {/* =========================================================================
-          CORE PRODUCT ECOSYSTEM (3 PILLARS)
-          ========================================================================= */}
-      <section id="ecosystem">
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div className="clay-badge-saffron" style={{ marginBottom: '12px' }}>
-            Multi-Stakeholder Architecture
-          </div>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: '800' }}>
-            Built as a Unified Trust Infrastructure
-          </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', maxWidth: '620px', margin: '8px auto 0' }}>
-            VeriChain addresses the critical trust deficit between tourists, hospitality institutions, and law enforcement agencies.
-          </p>
-        </div>
+    <section id="v2-how" className="v2-section">
+      <div className="v2-section-heading"><div><span className="v2-kicker">03 / HOW IT WORKS</span><h2>FOUR STEPS.<br/><span>ONE VERIFIABLE IDENTITY.</span></h2></div><p>Designed around minimal exposure of personal information, cryptographic commitments and explicit credential lifecycle control.</p></div>
+      <div className="v2-steps">
+        {[
+          ['01','ISSUE','An authorized issuer creates a digital credential.'],
+          ['02','COMMIT','The system generates a cryptographic commitment for integrity checks.'],
+          ['03','PRESENT','The holder presents a QR credential to a verifier.'],
+          ['04','VERIFY','The verifier checks validity, integrity and revocation.']
+        ].map(([n,title,desc],i)=><div className="v2-step" key={n}><div className="v2-step-meta"><span>{n}</span>{i<3?<ArrowRight size={18}/>:<BadgeCheck size={20}/>}</div><h3>{title}</h3><p>{desc}</p></div>)}
+      </div>
+    </section>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '26px' }}>
-          
-          {/* Card 1: Citizen / Tourist */}
-          <div 
-            className="neu-card" 
-            style={{ 
-              padding: '32px 28px', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              justifyContent: 'space-between',
-              borderTop: '3px solid var(--saffron)' 
-            }}
-          >
-            <div>
-              <div 
-                style={{ 
-                  width: '54px', 
-                  height: '54px', 
-                  borderRadius: '16px', 
-                  background: 'linear-gradient(135deg, rgba(255, 138, 61, 0.2) 0%, rgba(234, 88, 12, 0.1) 100%)',
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  color: 'var(--saffron)',
-                  boxShadow: 'var(--neu-flat)',
-                  marginBottom: '20px'
-                }}
-              >
-                <Users size={28} />
-              </div>
-              <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginBottom: '8px' }}>Citizen / Tourist</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.5, marginBottom: '20px' }}>
-                Maintain self-sovereign control of digital identity credentials without exposing unneeded personal data.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Present Verifiable Identity via offline QR</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Granular privacy & minimal disclosure mode</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Instant self-revocation with OTP authorization</span>
-                </div>
-              </div>
-            </div>
-
-            <button 
-              onClick={() => onNavigateTab('wallet')} 
-              className="btn-secondary" 
-              style={{ marginTop: '24px', width: '100%' }}
-            >
-              Open Holder Wallet <ArrowRight size={16} />
-            </button>
-          </div>
-
-          {/* Card 2: Hotel / Organization */}
-          <div 
-            className="neu-card" 
-            style={{ 
-              padding: '32px 28px', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              justifyContent: 'space-between',
-              borderTop: '3px solid var(--digital-blue-light)' 
-            }}
-          >
-            <div>
-              <div 
-                style={{ 
-                  width: '54px', 
-                  height: '54px', 
-                  borderRadius: '16px', 
-                  background: 'linear-gradient(135deg, rgba(37, 99, 235, 0.2) 0%, rgba(29, 78, 216, 0.1) 100%)',
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  color: 'var(--digital-blue-light)',
-                  boxShadow: 'var(--neu-flat)',
-                  marginBottom: '20px'
-                }}
-              >
-                <Building2 size={28} />
-              </div>
-              <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginBottom: '8px' }}>Hotel / Organization</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.5, marginBottom: '20px' }}>
-                Instant contactless check-in that eliminates physical document photocopying and database leak liability.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>1-Second Camera QR validation</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Immediate detection of altered or fake credentials</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Zero compliance risk (no raw Aadhaar storage)</span>
-                </div>
-              </div>
-            </div>
-
-            <button 
-              onClick={() => onNavigateTab('verifier')} 
-              className="btn-secondary" 
-              style={{ marginTop: '24px', width: '100%' }}
-            >
-              Open Verifier Terminal <ArrowRight size={16} />
-            </button>
-          </div>
-
-          {/* Card 3: Authorized Verifier / Gov Authority */}
-          <div 
-            className="neu-card" 
-            style={{ 
-              padding: '32px 28px', 
-              display: 'flex', 
-              flexDirection: 'column', 
-              justifyContent: 'space-between',
-              borderTop: '3px solid var(--india-green)' 
-            }}
-          >
-            <div>
-              <div 
-                style={{ 
-                  width: '54px', 
-                  height: '54px', 
-                  borderRadius: '16px', 
-                  background: 'linear-gradient(135deg, rgba(22, 138, 91, 0.2) 0%, rgba(4, 120, 87, 0.1) 100%)',
-                  display: 'flex', 
-                  alignItems: 'center', 
-                  justifyContent: 'center',
-                  color: 'var(--india-green)',
-                  boxShadow: 'var(--neu-flat)',
-                  marginBottom: '20px'
-                }}
-              >
-                <UserCheck size={28} />
-              </div>
-              <h3 style={{ fontSize: '1.3rem', fontWeight: '700', marginBottom: '8px' }}>Gov Authority / Issuer</h3>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.5, marginBottom: '20px' }}>
-                Issue digitally signed tourist credentials, broadcast revocation flags, and monitor regional security logs.
-              </p>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Issue cryptographic Verifiable Credentials</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>On-chain revocation broadcasting in real time</span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <CheckCircle2 size={16} color="var(--india-green)" />
-                  <span>Multi-role governance and audit transparency</span>
-                </div>
-              </div>
-            </div>
-
-            <button 
-              onClick={() => onNavigateTab('issuer')} 
-              className="btn-secondary" 
-              style={{ marginTop: '24px', width: '100%' }}
-            >
-              Open Issuer Portal <ArrowRight size={16} />
-            </button>
-          </div>
-
-        </div>
-      </section>
-
-      {/* =========================================================================
-          LIVE VERIFICATION EXPERIENCE (JUDGE TESTING SANDBOX)
-          ========================================================================= */}
-      <section id="verification-experience">
-        <div 
-          className="clay-card"
-          style={{
-            padding: '36px 32px',
-            border: '1px solid rgba(255, 255, 255, 0.14)',
-            background: 'linear-gradient(145deg, rgba(16, 25, 44, 0.95) 0%, rgba(11, 18, 32, 0.98) 100%)'
-          }}
-        >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '16px', marginBottom: '28px' }}>
-            <div>
-              <div className="clay-badge-green" style={{ marginBottom: '8px' }}>
-                Interactive Judge Testing Sandbox
-              </div>
-              <h2 style={{ fontSize: '1.8rem', fontWeight: '800' }}>
-                Enterprise Verification Experience
-              </h2>
-              <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: '4px' }}>
-                Test how VeriChain evaluates live cryptographic proofs against Polygon Amoy blockchain ledger.
-              </p>
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px', background: 'var(--bg-surface-sunken)', padding: '6px', borderRadius: '14px', border: '1px solid var(--border-subtle)' }}>
-              <button 
-                onClick={() => handleRunVerification('VALID')} 
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: testPayload === 'VALID' ? 'var(--india-green)' : 'transparent',
-                  color: '#FFFFFF',
-                  fontWeight: '700',
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                  transition: 'var(--transition-smooth)'
-                }}
-              >
-                1. Test Valid ID
-              </button>
-              <button 
-                onClick={() => handleRunVerification('REVOKED')} 
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: testPayload === 'REVOKED' ? 'var(--status-pending)' : 'transparent',
-                  color: '#FFFFFF',
-                  fontWeight: '700',
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                  transition: 'var(--transition-smooth)'
-                }}
-              >
-                2. Test Revoked ID
-              </button>
-              <button 
-                onClick={() => handleRunVerification('TAMPERED')} 
-                style={{
-                  padding: '8px 14px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  background: testPayload === 'TAMPERED' ? 'var(--status-danger)' : 'transparent',
-                  color: '#FFFFFF',
-                  fontWeight: '700',
-                  fontSize: '0.8rem',
-                  cursor: 'pointer',
-                  transition: 'var(--transition-smooth)'
-                }}
-              >
-                3. Test Tampered Attack
-              </button>
-            </div>
-          </div>
-
-          {/* Verification Result Showcase */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '24px' }}>
-            
-            {/* Input Specimen */}
-            <div className="neu-card-inset" style={{ padding: '20px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--text-muted)', textTransform: 'uppercase' }}>
-                  Presented QR Credential Payload
-                </span>
-                <span className="mono-text" style={{ fontSize: '0.72rem', color: 'var(--digital-blue-light)' }}>
-                  JSON Schema v2.1
-                </span>
-              </div>
-
-              <pre 
-                className="mono-text" 
-                style={{ 
-                  fontSize: '0.78rem', 
-                  color: '#CBD5E1', 
-                  background: 'rgba(0,0,0,0.5)', 
-                  padding: '14px', 
-                  borderRadius: '10px', 
-                  overflowX: 'auto',
-                  lineHeight: 1.45,
-                  maxHeight: '220px'
-                }}
-              >
-                {JSON.stringify(sampleScenarios[testPayload].payload, null, 2)}
-              </pre>
-
-              <button 
-                onClick={() => handleRunVerification(testPayload)} 
-                disabled={verifying}
-                className="btn-primary" 
-                style={{ marginTop: '16px', width: '100%', justifyContent: 'center' }}
-              >
-                {verifying ? <RefreshCw size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
-                {verifying ? 'Computing SHA-256 & Verifying...' : 'Execute On-Chain Verification'}
-              </button>
-            </div>
-
-            {/* Output Verification Terminal Analysis */}
-            <div 
-              className="neu-card" 
-              style={{ 
-                padding: '20px', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                justifyContent: 'space-between',
-                background: 'var(--bg-midnight-card)',
-                borderColor: testResult?.status === 'VALID' ? 'rgba(16, 185, 129, 0.4)' : testResult?.status === 'REVOKED' ? 'rgba(245, 158, 11, 0.4)' : 'rgba(239, 68, 68, 0.4)'
-              }}
-            >
-              {testResult ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                  
-                  {/* Status Banner */}
-                  <div 
-                    style={{ 
-                      padding: '12px 16px', 
-                      borderRadius: '12px', 
-                      display: 'flex', 
-                      alignItems: 'center', 
-                      gap: '12px',
-                      background: testResult.status === 'VALID' ? 'var(--india-green-soft)' : testResult.status === 'REVOKED' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(239, 68, 68, 0.15)',
-                      border: `1px solid ${testResult.status === 'VALID' ? 'rgba(16, 185, 129, 0.4)' : testResult.status === 'REVOKED' ? 'rgba(245, 158, 11, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`
-                    }}
-                  >
-                    {testResult.status === 'VALID' && <CheckCircle2 size={24} color="#34D399" />}
-                    {testResult.status === 'REVOKED' && <AlertTriangle size={24} color="#FBBF24" />}
-                    {testResult.status === 'TAMPERED' && <XCircle size={24} color="#F87171" />}
-                    <div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: '800', color: testResult.status === 'VALID' ? '#34D399' : testResult.status === 'REVOKED' ? '#FBBF24' : '#F87171' }}>
-                        {testResult.label}
-                      </div>
-                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', marginTop: '2px' }}>
-                        {testResult.message}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Hash Audit Trail */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '0.8rem' }}>
-                    <div>
-                      <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)', textTransform: 'uppercase' }}>Computed SHA-256 Digest:</span>
-                      <div className="mono-text" style={{ fontSize: '0.74rem', color: 'var(--digital-blue-light)', wordBreak: 'break-all', marginTop: '2px' }}>
-                        {testResult.hash}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', borderTop: '1px solid var(--border-subtle)', paddingTop: '8px' }}>
-                      <div>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Trust Confidence:</span>
-                        <div style={{ fontWeight: '700', color: testResult.status === 'VALID' ? 'var(--india-green)' : 'var(--status-danger)' }}>
-                          {testResult.confidence}
-                        </div>
-                      </div>
-                      <div>
-                        <span style={{ fontSize: '0.7rem', color: 'var(--text-dim)' }}>Revocation Flag:</span>
-                        <div style={{ fontWeight: '700', color: testResult.status === 'REVOKED' ? 'var(--status-pending)' : 'var(--india-green)' }}>
-                          {testResult.revocation}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Verified Seal */}
-                  <div style={{ padding: '8px 12px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                    <span style={{ color: 'var(--text-muted)' }}>Security Protocol:</span>
-                    <strong style={{ color: '#FFFFFF' }}>Verified by VeriChain Cryptographic Engine</strong>
-                  </div>
-
-                </div>
-              ) : (
-                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'var(--text-dim)', textAlign: 'center', padding: '30px' }}>
-                  <ShieldCheck size={42} style={{ opacity: 0.3, marginBottom: '12px' }} />
-                  <p style={{ fontSize: '0.9rem' }}>Select a scenario above and click "Execute On-Chain Verification" to inspect the live audit trail.</p>
-                </div>
-              )}
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          BLOCKCHAIN WORKFLOW VISUALIZATION
-          ========================================================================= */}
-      <section id="how-it-works">
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div className="clay-badge-saffron" style={{ marginBottom: '12px' }}>
-            Cryptographic Architecture
-          </div>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: '800' }}>
-            How VeriChain Works on the Blockchain
-          </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', maxWidth: '620px', margin: '8px auto 0' }}>
-            Zero raw identity data is ever stored on the public blockchain. Only one-way cryptographic SHA-256 digests and revocation states are permanently anchored.
-          </p>
-        </div>
-
-        {/* 4-Step Pipeline */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', position: 'relative' }}>
-          
-          {/* Step 1 */}
-          <div className="neu-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono-text" style={{ fontSize: '0.8rem', fontWeight: '800', color: 'var(--saffron)' }}>STEP 01</span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--saffron-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--saffron)' }}>
-                <UserCheck size={20} />
-              </div>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700' }}>Credential Issuance</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', lineHeight: 1.5 }}>
-              Tourism authority validates citizen/tourist documents and creates a standard W3C-compliant Verifiable Credential.
-            </p>
-          </div>
-
-          {/* Step 2 */}
-          <div className="neu-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono-text" style={{ fontSize: '0.8rem', fontWeight: '800', color: 'var(--digital-blue-light)' }}>STEP 02</span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--digital-blue-glow)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--digital-blue-light)' }}>
-                <Cpu size={20} />
-              </div>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700' }}>SHA-256 Digesting</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', lineHeight: 1.5 }}>
-              A one-way cryptographic SHA-256 hash is computed from the payload. No sensitive Aadhaar/Passport digits leak.
-            </p>
-          </div>
-
-          {/* Step 3 */}
-          <div className="neu-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono-text" style={{ fontSize: '0.8rem', fontWeight: '800', color: 'var(--india-green)' }}>STEP 03</span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--india-green-soft)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--india-green)' }}>
-                <Blocks size={20} />
-              </div>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700' }}>Polygon Amoy Anchor</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', lineHeight: 1.5 }}>
-              The cryptographic digest is mined into an immutable blockchain block alongside timestamp and issuer signature.
-            </p>
-          </div>
-
-          {/* Step 4 */}
-          <div className="neu-card" style={{ padding: '24px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="mono-text" style={{ fontSize: '0.8rem', fontWeight: '800', color: '#38BDF8' }}>STEP 04</span>
-              <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(56, 189, 248, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#38BDF8' }}>
-                <Scan size={20} />
-              </div>
-            </div>
-            <h3 style={{ fontSize: '1.1rem', fontWeight: '700' }}>Instant QR Check-in</h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.84rem', lineHeight: 1.5 }}>
-              Hotel or checkpoint scans the holder's QR, recomputes the hash in memory, and verifies ledger authenticity in 0.4s.
-            </p>
-          </div>
-
-        </div>
-      </section>
-
-      {/* =========================================================================
-          SECURITY SECTION: 6 NEUMORPHIC MODULES
-          ========================================================================= */}
-      <section id="security">
-        <div style={{ textAlign: 'center', marginBottom: '40px' }}>
-          <div className="clay-badge-saffron" style={{ marginBottom: '12px' }}>
-            GovTech Grade Protection
-          </div>
-          <h2 style={{ fontSize: '2.1rem', fontWeight: '800' }}>
-            Enterprise Security & Compliance Matrix
-          </h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem', maxWidth: '620px', margin: '8px auto 0' }}>
-            Built to satisfy strict Indian cybersecurity standards, privacy laws, and high-throughput real-world verification.
-          </p>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
-          
-          <div className="neu-card" style={{ padding: '24px' }}>
-            <div style={{ color: 'var(--digital-blue-light)', marginBottom: '12px' }}><Blocks size={26} /></div>
-            <h4 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '6px' }}>Decentralized Verification</h4>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              No single central database that can be hacked or compromised. Verification is backed by a distributed smart contract consensus.
-            </p>
-          </div>
-
-          <div className="neu-card" style={{ padding: '24px' }}>
-            <div style={{ color: 'var(--saffron)', marginBottom: '12px' }}><Lock size={26} /></div>
-            <h4 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '6px' }}>Tamper-Resistant Records</h4>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              Any alteration to the tourist name, ID number, or dates produces a mismatched SHA-256 hash, immediately flagging forgery.
-            </p>
-          </div>
-
-          <div className="neu-card" style={{ padding: '24px' }}>
-            <div style={{ color: 'var(--india-green)', marginBottom: '12px' }}><EyeOff size={26} /></div>
-            <h4 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '6px' }}>Zero Raw Data On-Chain</h4>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              Personal identifying details remain strictly on the user's device and are never exposed publicly on the blockchain.
-            </p>
-          </div>
-
-          <div className="neu-card" style={{ padding: '24px' }}>
-            <div style={{ color: 'var(--status-danger)', marginBottom: '12px' }}><ShieldCheck size={26} /></div>
-            <h4 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '6px' }}>Live Revocation Checking</h4>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              Authorities and holders can broadcast instant revocation flags to stop stolen or misused credentials across all hotels.
-            </p>
-          </div>
-
-          <div className="neu-card" style={{ padding: '24px' }}>
-            <div style={{ color: '#A855F7', marginBottom: '12px' }}><Layers size={26} /></div>
-            <h4 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '6px' }}>Immutable Audit Trails</h4>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              Every issuance and revocation event produces a permanent, cryptographically provable timestamped block transaction.
-            </p>
-          </div>
-
-          <div className="neu-card" style={{ padding: '24px' }}>
-            <div style={{ color: '#38BDF8', marginBottom: '12px' }}><Fingerprint size={26} /></div>
-            <h4 style={{ fontSize: '1.1rem', fontWeight: '700', marginBottom: '6px' }}>Role-Based Access Control</h4>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.85rem', lineHeight: 1.5 }}>
-              Strict governance separation between Issuers (Gov/Police), Verifiers (Hotels), DID Holders (Tourists), and Administrators.
-            </p>
-          </div>
-
-        </div>
-      </section>
-
-      {/* =========================================================================
-          DIGILOCKER COMPLEMENTARY POSITIONING (CRITICAL FOR SIH JUDGES)
-          ========================================================================= */}
-      <section id="digilocker-comparison">
-        <div 
-          className="clay-card"
-          style={{
-            padding: '36px 32px',
-            background: 'linear-gradient(145deg, rgba(20, 32, 56, 0.95) 0%, rgba(11, 18, 32, 0.98) 100%)'
-          }}
-        >
-          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: 'var(--saffron)', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
-              Strategic Positioning for Digital India
-            </span>
-            <h2 style={{ fontSize: '1.9rem', fontWeight: '800', marginTop: '6px' }}>
-              Why VeriChain is NOT Just Another DigiLocker
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', maxWidth: '640px', margin: '8px auto 0' }}>
-              While DigiLocker acts as a cloud repository for documents, VeriChain provides the <strong>decentralized cryptographic verification and trust infrastructure layer</strong> that works on top of existing identity ecosystems.
-            </p>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '20px' }}>
-            
-            {/* DigiLocker Column */}
-            <div className="neu-card-inset" style={{ padding: '22px' }}>
-              <div style={{ fontSize: '1rem', fontWeight: '700', color: '#CBD5E1', marginBottom: '12px' }}>
-                📁 Traditional DigiLocker Model
-              </div>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-                <li style={{ display: 'flex', gap: '8px' }}>• Focuses on document cloud storage & PDF downloads</li>
-                <li style={{ display: 'flex', gap: '8px' }}>• Requires verifiers to manually inspect document PDFs</li>
-                <li style={{ display: 'flex', gap: '8px' }}>• Hotels often still take xerox copies or store full PDFs</li>
-                <li style={{ display: 'flex', gap: '8px' }}>• No direct decentralized revocation broadcast stream</li>
-              </ul>
-            </div>
-
-            {/* VeriChain Column */}
-            <div className="neu-card" style={{ padding: '22px', border: '1px solid rgba(16, 185, 129, 0.3)', background: 'rgba(16, 185, 129, 0.05)' }}>
-              <div style={{ fontSize: '1rem', fontWeight: '800', color: '#34D399', marginBottom: '12px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <ShieldCheck size={18} /> ⚡ VeriChain Trust Infrastructure
-              </div>
-              <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '0.85rem', color: '#FFFFFF' }}>
-                <li style={{ display: 'flex', gap: '8px' }}>✅ Instant 0.4-second QR algorithmic verification</li>
-                <li style={{ display: 'flex', gap: '8px' }}>✅ Zero document storage needed by hotel terminals</li>
-                <li style={{ display: 'flex', gap: '8px' }}>✅ Live on-chain revocation checking via smart contracts</li>
-                <li style={{ display: 'flex', gap: '8px' }}>✅ Seamlessly accepts DigiLocker as an issuer source</li>
-              </ul>
-            </div>
-
-          </div>
-        </div>
-      </section>
-
-      {/* =========================================================================
-          BOTTOM CTA SECTION
-          ========================================================================= */}
-      <section style={{ textAlign: 'center', padding: '30px 0 20px' }}>
-        <div className="clay-badge-saffron" style={{ marginBottom: '14px' }}>
-          Smart India Hackathon 2026 Ready
-        </div>
-        <h2 style={{ fontSize: '2.2rem', fontWeight: '900' }}>
-          Experience the Future of Digital Identity Verification
-        </h2>
-        <p style={{ color: 'var(--text-muted)', fontSize: '1rem', maxWidth: '580px', margin: '12px auto 24px' }}>
-          Test the live portals, scan tourist credentials on Polygon Amoy, or sign in to experience role-based identity management.
-        </p>
-
-        <div style={{ display: 'flex', gap: '14px', justifyContent: 'center', flexWrap: 'wrap' }}>
-          <button onClick={() => onNavigateTab('verifier')} className="btn-saffron" style={{ padding: '14px 28px' }}>
-            <Scan size={18} /> Launch Verifier Terminal
-          </button>
-          <button onClick={() => onNavigateTab('explorer')} className="btn-primary" style={{ padding: '14px 28px' }}>
-            <Blocks size={18} /> View On-Chain Explorer
-          </button>
-        </div>
-      </section>
-
-    </div>
-  );
+    <section className="v2-final-cta"><div className="v2-final-glow"/><span className="v2-kicker">04 / GET STARTED</span><h2>YOUR IDENTITY.<br/><em>YOUR TRUST.</em></h2><p>Explore VeriChain's role-based verification tools and see how digital credentials can work with greater privacy.</p><div className="v2-final-actions"><button className="v2-btn v2-btn-light" onClick={onOpenAuth}>Get Started <ArrowUpRight size={18}/></button><button className="v2-btn v2-btn-outline" onClick={()=>go('explorer')}>Explore Audit Trail <ArrowRight size={18}/></button></div></section>
+  </div>;
 }
