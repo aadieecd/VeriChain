@@ -13,7 +13,6 @@ import {
   User, Menu, X, ShieldAlert, Sparkles, Home, ChevronRight, Mail, FileText, AlertCircle
 } from 'lucide-react';
 
-const ADMIN_EMAIL = 'jyotirmay_das@outlook.com';
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -23,64 +22,40 @@ export default function App() {
   const [accessAlert, setAccessAlert] = useState(null); // stores message if unauthorized attempt occurs
 
   useEffect(() => {
-    const fetchUserRole = async (user) => {
-      if (!user) {
-        setUserRole('guest');
-        return;
-      }
-
-      const isAdmin = user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-      if (isAdmin) {
-        setUserRole('admin');
-        setActiveTab((prev) => (prev === 'landing' ? 'admin' : prev));
-        return;
-      }
-
-      try {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', user.id)
-          .single();
-
-        const role = profile?.role || user.user_metadata?.role || 'user';
-        setUserRole(role);
-        setActiveTab((prev) => {
-          if (prev === 'landing') {
-            if (role === 'admin') return 'admin';
-            if (role === 'issuer') return 'issuer';
-            if (role === 'verifier') return 'verifier';
-            return 'wallet';
-          }
-          // If a standard user was on verifier tab, redirect to wallet
-          if (role === 'user' && prev === 'verifier') return 'wallet';
-          return prev;
-        });
-      } catch (err) {
-        const fallbackRole = user.user_metadata?.role || 'user';
-        setUserRole(fallbackRole);
-        setActiveTab((prev) => (prev === 'landing' ? (fallbackRole === 'verifier' ? 'verifier' : fallbackRole === 'issuer' ? 'issuer' : 'wallet') : prev));
-      }
-    };
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
-      if (session?.user) {
-        fetchUserRole(session.user);
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-      if (session?.user) {
-        fetchUserRole(session.user);
-      } else {
+    let mounted = true;
+    let generation = 0;
+    let currentUserId = null;
+    let resolvedRole = null;
+    const home = role => ({admin:'admin', issuer:'issuer', verifier:'verifier', user:'wallet'}[role] || 'landing');
+    const resolve = async (nextSession) => {
+      if (!mounted) return;
+      const ticket = ++generation;
+      const user = nextSession?.user;
+      const changed = currentUserId !== (user?.id || null);
+      currentUserId = user?.id || null;
+      setSession(nextSession);
+      if (changed || !user) {
+        resolvedRole = null;
         setUserRole('guest');
         setActiveTab('landing');
       }
+      if (!user) return;
+      let role = 'user';
+      try {
+        const {data, error} = await supabase.from('profiles').select('role').eq('id',user.id).single();
+        if (!error && ['user','issuer','verifier','admin'].includes(data?.role)) role = data.role;
+      } catch { /* Never grant privileges from client-editable metadata. */ }
+      if (!mounted || ticket !== generation) return;
+      const route = changed || resolvedRole !== role;
+      resolvedRole = role;
+      setUserRole(role);
+      if (route) setActiveTab(home(role));
+    };
+    const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      // Defer database calls until the auth callback has returned.
+      setTimeout(() => { if (mounted) void resolve(nextSession); }, 0);
     });
-
-    return () => subscription.unsubscribe();
+    return () => { mounted = false; generation++; subscription.unsubscribe(); };
   }, []);
 
   const handleSignOut = async () => {
@@ -123,7 +98,7 @@ export default function App() {
             onOpenAuth={() => setIsAuthOpen(true)} 
           />
         )}
-        {activeTab === 'verifier' && <VerifierPortal />}
+        {activeTab === 'verifier' && session && ['verifier','issuer','admin'].includes(userRole) && <VerifierPortal />}
         {activeTab === 'explorer' && <BlockchainExplorer />}
         {activeTab === 'wallet' && session && <HolderWallet user={session?.user} />}
         {activeTab === 'issuer' && (userRole === 'issuer' || userRole === 'admin') && <IssuerPortal onCredentialIssued={() => {}} />}
@@ -134,14 +109,7 @@ export default function App() {
       <AuthModal 
         isOpen={isAuthOpen} 
         onClose={() => setIsAuthOpen(false)} 
-        onAuthSuccess={(user) => {
-          const role = user.user_metadata?.role || 'user';
-          setUserRole(role);
-          if (role === 'admin') setActiveTab('admin');
-          else if (role === 'issuer') setActiveTab('issuer');
-          else if (role === 'verifier') setActiveTab('verifier');
-          else setActiveTab('wallet');
-        }} 
+        onAuthSuccess={() => setIsAuthOpen(false)} 
       />
 
       {/* Access Permission Alert Dialog */}
