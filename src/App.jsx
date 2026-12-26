@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import LandingPage from './components/LandingPage';
 import PremiumNavbar, { Monogram } from './components/PremiumNavbar';
 import IssuerPortal from './components/IssuerPortal';
@@ -21,13 +21,16 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [accessAlert, setAccessAlert] = useState(null); // stores message if unauthorized attempt occurs
 
+  const reconcileAuth = useRef(null);
+  const [authReady, setAuthReady] = useState(false);
+
   useEffect(() => {
     let mounted = true;
     let generation = 0;
     let currentUserId = null;
     let resolvedRole = null;
     const home = role => ({admin:'admin', issuer:'issuer', verifier:'verifier', user:'wallet'}[role] || 'landing');
-    const resolve = async (nextSession) => {
+    const resolve = async (nextSession, forceHome = false) => {
       if (!mounted) return;
       const ticket = ++generation;
       const user = nextSession?.user;
@@ -39,23 +42,31 @@ export default function App() {
         setUserRole('guest');
         setActiveTab('landing');
       }
-      if (!user) return;
+      if (!user) { setAuthReady(true); return; }
+      if (changed || forceHome || resolvedRole === null) setAuthReady(false);
       let role = 'user';
       try {
         const {data, error} = await supabase.from('profiles').select('role').eq('id',user.id).single();
         if (!error && ['user','issuer','verifier','admin'].includes(data?.role)) role = data.role;
       } catch { /* Never grant privileges from client-editable metadata. */ }
       if (!mounted || ticket !== generation) return;
-      const route = changed || resolvedRole !== role;
+      const route = forceHome || changed || resolvedRole !== role;
       resolvedRole = role;
       setUserRole(role);
       if (route) setActiveTab(home(role));
+      setAuthReady(true);
+    };
+    reconcileAuth.current = async () => {
+      const before = generation;
+      const { data, error } = await supabase.auth.getSession();
+      if (!mounted || error || before !== generation) return;
+      await resolve(data.session, true);
     };
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, nextSession) => {
       // Defer database calls until the auth callback has returned.
       setTimeout(() => { if (mounted) void resolve(nextSession); }, 0);
     });
-    return () => { mounted = false; generation++; subscription.unsubscribe(); };
+    return () => { mounted = false; generation++; reconcileAuth.current = null; subscription.unsubscribe(); };
   }, []);
 
   const handleSignOut = async () => {
@@ -65,6 +76,7 @@ export default function App() {
   };
 
   const handleProtectedNavigate = (targetTab) => {
+    if (!authReady) return;
     if (!session) {
       setAccessAlert("Without login or registration you don't have permission to view this portal. Please sign in or create an account to proceed.");
       return;
@@ -92,24 +104,25 @@ export default function App() {
 
       {/* Main Content Viewport */}
       <main style={{ flex: 1, maxWidth: '1320px', width: '100%', margin: '0 auto', padding: '36px 24px' }}>
-        {activeTab === 'landing' && (
+        {!authReady && <div role="status" style={{padding:'80px 24px',textAlign:'center'}}>Loading your secure workspace…</div>}
+        {authReady && activeTab === 'landing' && (
           <LandingPage 
             onNavigateTab={(tab) => handleProtectedNavigate(tab)} 
             onOpenAuth={() => setIsAuthOpen(true)} 
           />
         )}
-        {activeTab === 'verifier' && session && ['verifier','issuer','admin'].includes(userRole) && <VerifierPortal />}
-        {activeTab === 'explorer' && <BlockchainExplorer />}
-        {activeTab === 'wallet' && session && <HolderWallet user={session?.user} />}
-        {activeTab === 'issuer' && (userRole === 'issuer' || userRole === 'admin') && <IssuerPortal onCredentialIssued={() => {}} />}
-        {activeTab === 'admin' && userRole === 'admin' && <AdminPortal />}
+        {authReady && activeTab === 'verifier' && session && ['verifier','issuer','admin'].includes(userRole) && <VerifierPortal />}
+        {authReady && activeTab === 'explorer' && <BlockchainExplorer />}
+        {authReady && activeTab === 'wallet' && session && <HolderWallet user={session?.user} />}
+        {authReady && activeTab === 'issuer' && (userRole === 'issuer' || userRole === 'admin') && <IssuerPortal onCredentialIssued={() => {}} />}
+        {authReady && activeTab === 'admin' && userRole === 'admin' && <AdminPortal />}
       </main>
 
       {/* Auth Modal */}
       <AuthModal 
         isOpen={isAuthOpen} 
         onClose={() => setIsAuthOpen(false)} 
-        onAuthSuccess={() => setIsAuthOpen(false)} 
+        onAuthSuccess={() => { setIsAuthOpen(false); void reconcileAuth.current?.(); }} 
       />
 
       {/* Access Permission Alert Dialog */}
