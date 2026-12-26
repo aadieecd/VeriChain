@@ -99,3 +99,14 @@
 @media(max-width:1000px){.vh .vh-architecture-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vh .vh-architecture-step:nth-child(2)::after{display:none}}
 @media(max-width:600px){.vh .vh-architecture-grid{grid-template-columns:1fr}.vh .vh-architecture-step:not(:last-child)::after{display:block;top:100%;left:50%;width:1px;height:24px;animation:none}}
 @media(prefers-reduced-motion:reduce){.vh .vh-architecture-active .vh-architecture-step,.vh .vh-architecture-active .vh-architecture-step::after{animation:none}}
+
+.vh .vh-judge{display:grid;gap:16px;width:100%;pointer-events:auto}
+.vh .vh-judge .vh-choices{display:flex;flex-wrap:wrap;gap:8px}
+.vh .vh-judge-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.vh .vh-judge-grid article{min-width:0}
+.vh .vh-judge textarea{box-sizing:border-box;width:100%;min-height:300px;resize:vertical;background:#080808;color:#ddd;border:1px solid #ffffff25;border-radius:10px;padding:16px;font:13px/1.7 monospace;outline-offset:3px}
+.vh .vh-judge .vh-check{width:100%;font-size:13px;gap:8px}
+.vh .vh-judge-hash{width:100%;min-width:0;display:grid;gap:6px}
+.vh .vh-judge-hash code{overflow-wrap:anywhere;font:12px/1.5 monospace;background:#080808;padding:10px;border-radius:7px;color:#ddd}
+.vh .vh-judge .pass{color:#80d7a8}.vh .vh-judge .fail{color:#f29a9a}
+@media(max-width:760px){.vh .vh-judge-grid{grid-template-columns:1fr}}
