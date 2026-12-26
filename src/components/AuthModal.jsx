@@ -112,12 +112,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }) {
         if (data.user) {
           try {
             // Check if profile already exists in Supabase 'profiles' table
-            const { data: existingProfile } = await supabase
+            const { data: existingProfile, error: profileError } = await supabase
               .from('profiles')
               .select('id, role')
               .eq('id', data.user.id)
               .maybeSingle();
 
+            if (profileError) throw profileError;
             if (!existingProfile) {
               // Only insert default 'user' role if the profile is brand new
               await supabase.from('profiles').insert({
