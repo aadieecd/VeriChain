@@ -23,50 +23,71 @@ export default function App() {
 
   const reconcileAuth = useRef(null);
   const [authReady, setAuthReady] = useState(false);
+  const [authError, setAuthError] = useState(null);
 
   useEffect(() => {
     let mounted = true;
     let generation = 0;
     let currentUserId = null;
     let resolvedRole = null;
-    const home = role => ({admin:'admin', issuer:'issuer', verifier:'verifier', user:'wallet'}[role] || 'landing');
-    const resolve = async (nextSession, forceHome = false) => {
+    let timer;
+    const home = role => ({admin:'admin', issuer:'issuer', verifier:'verifier', user:'wallet'}[role]);
+    const schedule = (nextSession, forceHome = false) => {
       if (!mounted) return;
       const ticket = ++generation;
+      clearTimeout(timer);
       const user = nextSession?.user;
       const changed = currentUserId !== (user?.id || null);
       currentUserId = user?.id || null;
       setSession(nextSession);
+      setAuthError(null);
+      setAuthReady(false);
       if (changed || !user) {
         resolvedRole = null;
         setUserRole('guest');
         setActiveTab('landing');
       }
       if (!user) { setAuthReady(true); return; }
-      if (changed || forceHome || resolvedRole === null) setAuthReady(false);
-      let role = 'user';
-      try {
-        const {data, error} = await supabase.from('profiles').select('role').eq('id',user.id).single();
-        if (!error && ['user','issuer','verifier','admin'].includes(data?.role)) role = data.role;
-      } catch { /* Never grant privileges from client-editable metadata. */ }
-      if (!mounted || ticket !== generation) return;
-      const route = forceHome || changed || resolvedRole !== role;
-      resolvedRole = role;
-      setUserRole(role);
-      if (route) setActiveTab(home(role));
-      setAuthReady(true);
+      // Run outside the synchronous Supabase auth callback.
+      timer = setTimeout(async () => {
+        let role = null;
+        try {
+          const {data, error} = await supabase.from('profiles').select('role').eq('id',user.id).single();
+          if (!error && ['user','issuer','verifier','admin'].includes(data?.role)) role = data.role;
+        } catch { /* Fail closed; never trust client-editable metadata. */ }
+        if (!mounted || ticket !== generation) return;
+        if (!role) {
+          resolvedRole = null;
+          setUserRole('guest');
+          setActiveTab('landing');
+          setAuthError('Unable to resolve your authorized role. Please retry or sign out.');
+          return;
+        }
+        const route = forceHome || changed || resolvedRole !== role;
+        resolvedRole = role;
+        setUserRole(role);
+        if (route) setActiveTab(home(role));
+        setAuthReady(true);
+      }, 0);
     };
     reconcileAuth.current = async () => {
       const before = generation;
-      const { data, error } = await supabase.auth.getSession();
-      if (!mounted || error || before !== generation) return;
-      await resolve(data.session, true);
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!mounted || before !== generation) return;
+        if (error) throw error;
+        schedule(data.session, true);
+      } catch {
+        if (mounted && before === generation) {
+          setAuthReady(false);
+          setAuthError('Unable to restore your session. Please retry or sign out.');
+        }
+      }
     };
     const {data:{subscription}} = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      // Defer database calls until the auth callback has returned.
-      setTimeout(() => { if (mounted) void resolve(nextSession); }, 0);
+      schedule(nextSession);
     });
-    return () => { mounted = false; generation++; reconcileAuth.current = null; subscription.unsubscribe(); };
+    return () => { mounted = false; generation++; clearTimeout(timer); reconcileAuth.current = null; subscription.unsubscribe(); };
   }, []);
 
   const handleSignOut = async () => {
@@ -100,11 +121,11 @@ export default function App() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', position: 'relative', zIndex: 1 }}>
       
-      <PremiumNavbar session={session} role={userRole} activeTab={activeTab} onNavigate={handleProtectedNavigate} onHome={()=>setActiveTab('landing')} onSignIn={()=>setIsAuthOpen(true)} onSignOut={handleSignOut}/>
+      <PremiumNavbar session={session} role={authReady ? userRole : 'guest'} activeTab={activeTab} onNavigate={handleProtectedNavigate} onHome={()=>setActiveTab('landing')} onSignIn={()=>setIsAuthOpen(true)} onSignOut={handleSignOut}/>
 
       {/* Main Content Viewport */}
       <main style={{ flex: 1, maxWidth: '1320px', width: '100%', margin: '0 auto', padding: '36px 24px' }}>
-        {!authReady && <div role="status" style={{padding:'80px 24px',textAlign:'center'}}>Loading your secure workspace…</div>}
+        {!authReady && <div role="status" style={{padding:'80px 24px',textAlign:'center'}}>{authError || 'Loading your secure workspace…'}{authError && <div style={{marginTop:16}}><button className="btn-secondary" onClick={()=>void reconcileAuth.current?.()}>Retry</button> <button className="btn-secondary" onClick={handleSignOut}>Sign out</button></div>}</div>}
         {authReady && activeTab === 'landing' && (
           <LandingPage 
             onNavigateTab={(tab) => handleProtectedNavigate(tab)} 
